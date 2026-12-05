@@ -22,8 +22,8 @@ public class FirstPersonCamLooker : MonoBehaviour
 
     private void Update()
     {
-        float mouseX = _lookInput.x * Time.deltaTime * _sensX;
-        float mouseY = _lookInput.y * Time.deltaTime * _sensY;
+        float mouseX = _lookInput.x * Time.fixedDeltaTime * _sensX;
+        float mouseY = _lookInput.y * Time.fixedDeltaTime * _sensY;
 
         yRotation += mouseX;
 
