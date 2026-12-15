@@ -8601,10 +8601,12 @@ MonoBehaviour:
   _groundLayer:
     serializedVersion: 2
     m_Bits: 1
-  _groundCheckDistance: 2
+  _groundCheckDistance: 0.5
   _groundCheckOrigin: {fileID: 1109327667}
   _groundCheckRadius: 0.6
   _gravity: 30
+  _jumpHeight: 8
+  _offset: 0.5
 --- !u!1 &798855902
 GameObject:
   m_ObjectHideFlags: 0

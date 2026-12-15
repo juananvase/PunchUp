@@ -7,7 +7,7 @@ public class MyPhysicsMovement : MonoBehaviour
 
     [SerializeField] private float _speed = 8.0f;
     [SerializeField] private float _control = 30.0f;
-    Vector3 _verticalVelocity => Vector3.Project(_rb.linearVelocity, _groundNormal);
+    
     [SerializeField] private float _timeScaleGoal = 0.3f;
 
     [SerializeField] private LayerMask _groundLayer;
@@ -16,13 +16,19 @@ public class MyPhysicsMovement : MonoBehaviour
     [SerializeField] private float _groundCheckRadius = 1.0f;
     private Vector3 _groundNormal;
     private bool _isGrounded = false;
+    private float _distanceToGround = 0.0f;
 
     [SerializeField] private float _gravity;
+    [SerializeField] private float _jumpForce = 8.0f;
+    private bool _canSnap = true;
 
     private bool _hasMoveInput;
     private Vector3 _moveInput;
     private Vector3 _localMoveInput;
     private Vector3 _moveInput2D;
+    private Vector3 _startPosition;
+    // the 2 would be an arbitrary offset
+    private Vector3 _snapAmount => -transform.up * (_distanceToGround - 2);
 
     private void OnValidate()
     {
@@ -32,6 +38,13 @@ public class MyPhysicsMovement : MonoBehaviour
     public void OnMove(InputValue inputValue)
     {
         _moveInput2D = inputValue.Get<Vector2>();
+    }
+
+    public void OnJump()
+    {
+        //_rb.linearVelocity = new Vector3(_rb.linearVelocity.x, _rb.linearVelocity.y + Mathf.Sqrt(-2f * -_gravity * _jumpForce), _rb.linearVelocity.z);
+        _rb.linearVelocity = transform.up * _jumpForce;
+        _canSnap = false;
     }
 
     private void SetMoveInput(Vector3 input)
@@ -51,7 +64,7 @@ public class MyPhysicsMovement : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+        _startPosition = transform.position;
     }
 
     // Update is called once per frame
@@ -75,11 +88,18 @@ public class MyPhysicsMovement : MonoBehaviour
                 Time.timeScale = _timeScaleGoal;
             }
         }
+        if (Input.GetKeyDown(KeyCode.T))
+        {
+            Teleport(_startPosition);
+        }
     }
 
     private void FixedUpdate()
     {
+        bool wasGroundedLastFrame = _isGrounded;
         _isGrounded = GroundCheck();
+        // landed
+        if(wasGroundedLastFrame && !_isGrounded) _canSnap = true;
         Movement();
     }
 
@@ -87,16 +107,16 @@ public class MyPhysicsMovement : MonoBehaviour
     {
         _groundNormal = Vector3.up;
 
-        if (Physics.Raycast(_groundCheckOrigin.position, -transform.up, out RaycastHit hitInfo, _groundCheckDistance, _groundLayer, QueryTriggerInteraction.Ignore))
-        {
-            _groundNormal = hitInfo.normal;
-            Debug.Log(_groundNormal);
-            return true;
-        }
-        else
-        {
-            return false;
-        }
+        //if (Physics.Raycast(_groundCheckOrigin.position, -transform.up, out RaycastHit hitInfo, _groundCheckDistance, _groundLayer, QueryTriggerInteraction.Ignore))
+        //{
+        //    _groundNormal = hitInfo.normal;
+        //    _distanceToGround = hitInfo.distance;
+        //    return true;
+        //}
+        //else
+        //{
+        //    return false;
+        //}
 
 
         RaycastHit[] hits = new RaycastHit[10];
@@ -125,6 +145,7 @@ public class MyPhysicsMovement : MonoBehaviour
                 }
 
                 _groundNormal = closestHit.normal;
+                _distanceToGround = closestHit.distance;
                 Debug.Log(_groundNormal);
             }
 
@@ -134,6 +155,8 @@ public class MyPhysicsMovement : MonoBehaviour
 
     private void Movement()
     {
+        Vector3 verticalVelocity = Vector3.Project(_rb.linearVelocity, _groundNormal);
+
         Vector3 input = _moveInput;
         Vector3 right = Vector3.Cross(transform.up, input);
         Vector3 forward = Vector3.Cross(right, _groundNormal);
@@ -144,18 +167,28 @@ public class MyPhysicsMovement : MonoBehaviour
         // vertical velocity affecting gravity
         // setting to 0 fixes gravity why?
         // we need to turn you velocity in reference to the ground normal to 0
-        if (_isGrounded)
-        { 
+        Debug.Log(verticalVelocity);
+
+        Vector3 controlledVel = velocityDiff * _control;
+        if (_isGrounded && _canSnap)
+        {
             // basically make velocityDiff.the direction the ground normal is to 0, dunno if this is doing that
-            velocityDiff -= _verticalVelocity;
+            controlledVel -= verticalVelocity;
         }
         else
         {
-            velocityDiff.y = 0;
+            controlledVel.y = 0;
+            //controlledVel -= verticalVelocity;
         }
-        Vector3 controlledVel = velocityDiff * _control;
-        controlledVel -= _groundNormal * _gravity;
 
+        controlledVel -= _groundNormal * _gravity;
         _rb.AddForce(controlledVel);
+    }
+
+    private void Teleport(Vector3 position)
+    {
+        _rb.position = position;
+        transform.position = position;
+        _rb.linearVelocity = Vector3.zero;
     }
 }
