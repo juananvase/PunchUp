@@ -8605,8 +8605,7 @@ MonoBehaviour:
   _groundCheckOrigin: {fileID: 1109327667}
   _groundCheckRadius: 0.6
   _gravity: 30
-  _jumpHeight: 8
-  _offset: 0.5
+  _jumpForce: 8
 --- !u!1 &798855902
 GameObject:
   m_ObjectHideFlags: 0
